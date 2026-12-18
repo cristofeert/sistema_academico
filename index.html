@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Registro de Estudiantes</title>
+  <style>
+    :root {
+      --fondo: #f4f6fa; --tarjeta: #ffffff; --texto: #1f2937; --borde: #d9dee7;
+      --primario: #2457c5; --ok: #157347; --mal: #b42318; --aviso: #b26a00;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 24px 16px; background: var(--fondo); color: var(--texto);
+           font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    main { max-width: 980px; margin: 0 auto; }
+    h1 { margin: 0 0 4px; font-size: 1.6rem; }
+    .sub { margin: 0 0 20px; color: #5b6472; }
+    .tarjeta { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 10px;
+               padding: 20px; margin-bottom: 20px; }
+    h2 { margin: 0 0 14px; font-size: 1.1rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; }
+    label { display: block; font-size: .85rem; font-weight: 600; margin-bottom: 4px; }
+    input { width: 100%; padding: 8px 10px; border: 1px solid var(--borde); border-radius: 6px; font-size: 1rem; }
+    button { padding: 9px 16px; border: 0; border-radius: 6px; font-size: .95rem; cursor: pointer;
+             background: var(--primario); color: #fff; }
+    button.sec { background: #e8ebf1; color: var(--texto); }
+    .acciones { margin-top: 16px; display: flex; gap: 10px; flex-wrap: wrap; }
+    .error { background: #fdecea; color: var(--mal); border: 1px solid #f5c2bd;
+             padding: 10px 14px; border-radius: 6px; margin-bottom: 16px; }
+    .tabla-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+    th, td { padding: 9px 10px; border-bottom: 1px solid var(--borde); text-align: left; white-space: nowrap; }
+    th { background: #eef1f6; }
+    .aprueba { color: var(--ok); font-weight: 600; }
+    .reprueba { color: var(--mal); font-weight: 600; }
+    .pendiente { color: var(--aviso); font-weight: 600; }
+    .inline { display: flex; gap: 6px; align-items: center; }
+    .inline input { width: 80px; padding: 5px 8px; }
+    .inline button { padding: 5px 10px; }
+    .vacio { color: #5b6472; margin: 0; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Registro de Estudiantes</h1>
+  <p class="sub">Ingrese los datos de cada estudiante y vea su resultado en la tabla.</p>
+
+  {% if error %}<div class="error">{{ error }}</div>{% endif %}
+
+  <section class="tarjeta">
+    <h2>Nuevo estudiante</h2>
+    <form method="post" action="{{ url_for('agregar') }}">
+      <div class="grid">
+        <div><label for="nombre">Nombre</label>
+             <input id="nombre" name="nombre" required></div>
+        <div><label for="apellido">Apellido</label>
+             <input id="apellido" name="apellido" required></div>
+        <div><label for="nota_medio">Nota medio ciclo (0-10)</label>
+             <input id="nota_medio" name="nota_medio" type="number" step="0.01" min="0" max="10" required></div>
+        <div><label for="nota_fin">Nota fin de ciclo (0-10)</label>
+             <input id="nota_fin" name="nota_fin" type="number" step="0.01" min="0" max="10" required></div>
+        <div><label for="asistencia">Asistencia % (0-100)</label>
+             <input id="asistencia" name="asistencia" type="number" step="0.01" min="0" max="100" required></div>
+      </div>
+      <div class="acciones">
+        <button type="submit">Agregar estudiante</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="tarjeta">
+    <h2>Resultados ({{ estudiantes|length }})</h2>
+    {% if estudiantes %}
+    <div class="tabla-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th><th>Estudiante</th><th>Medio</th><th>Fin</th><th>Asist. %</th>
+            <th>Promedio</th><th>Recuperación</th><th>Prom. final</th><th>Resultado</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for e in estudiantes %}
+          <tr>
+            <td>{{ loop.index }}</td>
+            <td>{{ e.nombre }} {{ e.apellido }}</td>
+            <td>{{ "%.2f"|format(e.nota_medio) }}</td>
+            <td>{{ "%.2f"|format(e.nota_fin) }}</td>
+            <td>{{ "%.1f"|format(e.asistencia) }}</td>
+            <td>{{ "%.2f"|format(e.promedio) if e.promedio is not none else "—" }}</td>
+            <td>
+              {% if e.estado == "pendiente" %}
+              <form class="inline" method="post" action="{{ url_for('recuperacion', est_id=e.id) }}">
+                <input name="nota_recuperacion" type="number" step="0.01" min="0" max="10" placeholder="0-10" required>
+                <button type="submit">Guardar</button>
+              </form>
+              {% else %}
+                {{ "%.2f"|format(e.nota_recuperacion) if e.nota_recuperacion is not none else "—" }}
+              {% endif %}
+            </td>
+            <td>{{ "%.2f"|format(e.promedio_final) if e.promedio_final is not none else "—" }}</td>
+            <td class="{{ e.estado }}">{{ e.resultado }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="acciones">
+      <form method="post" action="{{ url_for('limpiar') }}">
+        <button class="sec" type="submit">Borrar todos</button>
+      </form>
+    </div>
+    {% else %}
+    <p class="vacio">Todavía no hay estudiantes registrados.</p>
+    {% endif %}
+  </section>
+</main>
+</body>
+</html>
